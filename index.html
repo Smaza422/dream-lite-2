@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DreamLite2 appka</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:#14101f; color:#f3efff; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .sub { color:#b9aede; margin:0 0 18px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tabs button { flex:1; padding:14px; border-radius:999px; border:0; font-size:16px; font-weight:700; background:#241b3d; color:#b9aede; cursor:pointer; }
+  .tabs button.on { background:#e8a91c; color:#201503; }
+  .card { background:#1e1733; border:1px solid #342a55; border-radius:18px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-weight:700; margin:12px 0 6px; }
+  textarea, select { width:100%; padding:12px; border-radius:12px; border:1px solid #453a6e; background:#120d24; color:#f3efff; font-size:16px; }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:160px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .chips button { border:1px solid #453a6e; background:#241b3d; color:#d9d0ff; border-radius:999px; padding:8px 12px; cursor:pointer; }
+  .go { width:100%; padding:16px; border:0; border-radius:14px; background:#e8a91c; color:#201503; font-size:18px; font-weight:800; cursor:pointer; margin-top:16px; }
+  .go:disabled { opacity:.55; cursor:wait; }
+  .result { min-height:280px; display:flex; align-items:center; justify-content:center; text-align:center; color:#b9aede; }
+  .result img { max-width:100%; border-radius:14px; }
+  .actions { display:none; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .actions a, .actions button { padding:10px 14px; border-radius:999px; border:1px solid #453a6e; background:#241b3d; color:#f3efff; text-decoration:none; cursor:pointer; font-size:15px; }
+  .hist { display:flex; gap:10px; flex-wrap:wrap; }
+  .hist img { width:110px; height:110px; object-fit:cover; border-radius:12px; cursor:pointer; }
+  .note { color:#9d8fc7; font-size:13px; line-height:1.5; }
+  .err { color:#ffb4b4; }
+  input[type=file] { width:100%; padding:12px; border:1px dashed #453a6e; border-radius:12px; background:#120d24; color:#d9d0ff; }
+  .preview { max-width:220px; border-radius:12px; margin-top:10px; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🌙 DreamLite2 appka</h1>
+  <p class="sub">Obrázky z popisu i úpravy fotek</p>
+
+  <div class="tabs">
+    <button id="tabCreate" class="on" type="button">✨ Vytvořit obrázek</button>
+    <button id="tabEdit" type="button">🖌️ Upravit obrázek</button>
+  </div>
+
+  <div class="card">
+    <div id="editBox" style="display:none">
+      <label for="photo">Tvoje fotka</label>
+      <input id="photo" type="file" accept="image/*">
+      <img id="photoPreview" class="preview" alt="Náhled fotky">
+      <label for="extra">Další obrázky pro skládání (nepovinné, nejvýš 3)</label>
+      <input id="extra" type="file" accept="image/*" multiple>
+    </div>
+
+    <label id="promptLabel" for="prompt">Co má na obrázku být?</label>
+    <textarea id="prompt" placeholder="Např. a red dragon flying over a castle at sunset, digital painting"></textarea>
+    <div class="chips" id="chips"></div>
+
+    <div class="row">
+      <div>
+        <label for="shape">Tvar obrázku</label>
+        <select id="shape">
+          <option value="1024 × 1024">Čtverec</option>
+          <option value="1280 × 768">Na šířku</option>
+          <option value="768 × 1280">Na výšku</option>
+        </select>
+      </div>
+      <div>
+        <label for="quality">Rychlost</label>
+        <select id="quality">
+          <option value="Mobile">Rychle</option>
+          <option value="Base">Kvalitněji (pomalejší)</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="go" id="go" type="button">Vytvořit obrázek</button>
+    <p class="note" id="status"></p>
+  </div>
+
+  <div class="card">
+    <div class="result" id="result">Tady se objeví tvůj obrázek.<br>Napiš nahoře, co na něm má být.</div>
+    <div class="actions" id="actions">
+      <a id="download" href="#" download="dreamlite2.png">⬇️ Stáhnout</a>
+      <button id="again" type="button">🔁 Znovu</button>
+      <button id="editResult" type="button">🖌️ Upravit tenhle obrázek</button>
+    </div>
+  </div>
+
+  <div class="card" id="histCard" style="display:none">
+    <label>Tvoje obrázky</label>
+    <div class="hist" id="hist"></div>
+    <p class="note">Historie se drží jen v otevřené stránce. Po zavření zmizí, takže si obrázky stáhni.</p>
+  </div>
+
+  <p class="note">Obrázky vytváří veřejné demo DreamLite2 na Hugging Face. Popis i nahraná fotka se posílají na server Hugging Face, takže sem nedávej citlivé fotky. Váhy modelu DreamLite2 mají licenci CC BY-NC 4.0, tedy jen pro nekomerční použití. Bezplatný limit dema se může vyčerpat, pak to zkus později.</p>
+</main>
+
+<script>
+const BASE = "https://hugging-apps-bytedance-dreamlite2.hf.space";
+let mode = "create";
+let lastUrl = null;
+const history = [];
+
+const $ = id => document.getElementById(id);
+const examples = {
+  create: [
+    ["🐉 Drak nad hradem", "a red dragon flying over a castle at sunset, digital painting"],
+    ["🚀 Raketa ve vesmíru", "a small rocket flying past colorful planets, cute 3d render"],
+    ["🏊 Plavec v bazénu", "a swimmer racing in a bright blue pool, dynamic action photo"],
+    ["🌲 Les v mlze", "a misty pine forest at sunrise, soft light, photorealistic"]
+  ],
+  edit: [
+    ["🌙 Udělej z toho noc", "Turn this into a night scene with moonlight. Keep everything else the same."],
+    ["❄️ Přidej sníh", "Add falling snow and snow on the ground. Keep everything else the same."],
+    ["🎨 Jako kresba", "Render this as a colorful cartoon drawing. Keep the same composition."]
+  ]
+};
+
+function renderChips() {
+  $("chips").innerHTML = "";
+  examples[mode].forEach(([label, text]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.onclick = () => { $("prompt").value = text; };
+    $("chips").appendChild(b);
+  });
+}
+
+function setMode(m) {
+  mode = m;
+  $("tabCreate").classList.toggle("on", m === "create");
+  $("tabEdit").classList.toggle("on", m === "edit");
+  $("editBox").style.display = m === "edit" ? "block" : "none";
+  $("promptLabel").textContent = m === "edit" ? "Jak se má fotka změnit?" : "Co má na obrázku být?";
+  $("go").textContent = m === "edit" ? "Upravit obrázek" : "Vytvořit obrázek";
+  renderChips();
+}
+$("tabCreate").onclick = () => setMode("create");
+$("tabEdit").onclick = () => setMode("edit");
+renderChips();
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+$("photo").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $("photoPreview").src = await fileToDataUrl(f);
+  $("photoPreview").style.display = "block";
+});
+
+function imageValue(dataUrl, name) {
+  return { url: dataUrl, orig_name: name || "obrazek.png", meta: { _type: "gradio.FileData" } };
+}
+
+async function generate() {
+  const prompt = $("prompt").value.trim();
+  const status = $("status");
+  status.className = "note";
+  if (!prompt) { status.textContent = "Nejdřív napiš, co má na obrázku být."; return; }
+
+  let image = null;
+  let gallery = [];
+  if (mode === "edit") {
+    const f = $("photo").files[0];
+    if (f) {
+      image = imageValue(await fileToDataUrl(f), f.name);
+    } else if (lastUrl) {
+      image = imageValue(lastUrl, "obrazek.png");
+    } else {
+      status.textContent = "Nejdřív vyber fotku, kterou chceš upravit.";
+      return;
+    }
+    const extras = Array.from($("extra").files || []).slice(0, 3);
+    for (const ef of extras) {
+      gallery.push({ image: imageValue(await fileToDataUrl(ef), ef.name), caption: null });
+    }
+  }
+
+  const model = $("quality").value;
+  const data = [
+    prompt,
+    image,
+    gallery,
+    model,
+    $("shape").value,
+    model === "Base" ? 20 : 4,
+    7.5, 4.0, 1.5,
+    0, true
+  ];
+
+  $("go").disabled = true;
+  status.textContent = "Posílám to modelu… může to chvíli trvat.";
+  $("result").textContent = "🎨 Vytvářím obrázek…";
+
+  try {
+    const start = await fetch(BASE + "/gradio_api/call/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data })
+    });
+    if (!start.ok) throw new Error("start " + start.status);
+    const { event_id } = await start.json();
+
+    const res = await fetch(BASE + "/gradio_api/call/generate/" + event_id);
+    if (!res.ok || !res.body) throw new Error("stream " + res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "", done = null, failed = null;
+
+    while (true) {
+      const { value, done: eof } = await reader.read();
+      if (eof) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop();
+      for (const part of parts) {
+        const ev = (part.match(/^event:\s*(.+)$/m) || [])[1];
+        const line = (part.match(/^data:\s*(.+)$/m) || [])[1];
+        if (!line) continue;
+        if (ev === "complete") done = JSON.parse(line);
+        if (ev === "error") failed = line;
+        if (ev === "generating") status.textContent = "Model pracuje… ještě chvíli.";
+      }
+      if (done || failed) break;
+    }
+
+    if (failed || !done) throw new Error(failed || "bez výsledku");
+    const out = done[0];
+    const url = out && (out.url || (out.path ? BASE + "/gradio_api/file=" + out.path : null));
+    if (!url) throw new Error("bez obrázku");
+
+    lastUrl = url;
+    $("result").innerHTML = "";
+    const img = document.createElement("img");
+    img.src = url; img.alt = "Vytvořený obrázek";
+    $("result").appendChild(img);
+    $("download").href = url;
+    $("actions").style.display = "flex";
+    status.textContent = "Hotovo! 🎉";
+
+    history.unshift(url);
+    $("histCard").style.display = "block";
+    $("hist").innerHTML = "";
+    history.forEach(u => {
+      const t = document.createElement("img");
+      t.src = u; t.alt = "Obrázek z historie";
+      t.onclick = () => {
+        lastUrl = u;
+        $("result").innerHTML = "";
+        const big = document.createElement("img");
+        big.src = u; big.alt = "Vytvořený obrázek";
+        $("result").appendChild(big);
+        $("download").href = u;
+      };
+      $("hist").appendChild(t);
+    });
+  } catch (e) {
+    console.error(e);
+    status.className = "note err";
+    status.textContent = "Nepovedlo se to. Nejspíš je vyčerpaný bezplatný limit dema, nebo demo zrovna spí. Zkus to prosím za chvíli znovu.";
+    $("result").textContent = "Obrázek se nepodařilo vytvořit.";
+  } finally {
+    $("go").disabled = false;
+  }
+}
+
+$("go").onclick = generate;
+$("again").onclick = generate;
+$("editResult").onclick = () => {
+  setMode("edit");
+  $("photoPreview").src = lastUrl;
+  $("photoPreview").style.display = "block";
+  $("prompt").value = "";
+  $("prompt").focus();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+</script>
+</body>
+</html>
